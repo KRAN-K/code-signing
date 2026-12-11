@@ -14,10 +14,10 @@ A small, reusable code-signing setup for GitHub Actions. No keys live in this re
 
 ## Quick start
 
-1. **Windows certificate:** run `scripts/New-WindowsCert.ps1` on a Windows PC. Put the `.pfx` (base64) and password into the repository secrets `WIN_PFX_B64` and `WIN_PFX_PASSWORD`. Publish only the `.cer`.
+1. **Windows certificate:** run `scripts/New-WindowsCert.ps1 -Name <PublisherName>` on a Windows PC. Put the `.pfx` (base64) and password into the repository secrets `WIN_PFX_B64` and `WIN_PFX_PASSWORD`. Publish only the `.cer`.
 2. **Sign in CI:** add the step from [examples/windows-self-signed.yml](examples/windows-self-signed.yml) to your build.
 3. **Trust it on your PCs:** copy the `.cer` next to `scripts/Trust-Publisher.cmd` and run it once as administrator.
-4. **Android:** run `scripts/new-android-keystore.sh`, set `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` as secrets, add [android/signing.gradle.kts.snippet](android/signing.gradle.kts.snippet) to your app, and use [examples/android-build-and-sign.yml](examples/android-build-and-sign.yml).
+4. **Android:** run `scripts/new-android-keystore.sh <name>`, set `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` as secrets, add [android/signing.gradle.kts.snippet](android/signing.gradle.kts.snippet) to your app, and use [examples/android-build-and-sign.yml](examples/android-build-and-sign.yml).
 
 Secrets are always set by you in **Settings → Secrets and variables → Actions** on GitHub.
 
@@ -40,6 +40,6 @@ Secrets are always set by you in **Settings → Secrets and variables → Action
 
 - Never commit `.pfx`, `.p12`, `.jks`, `.keystore`, passwords, or base64 copies of them (`.gitignore` blocks the usual names).
 - Keep an offline backup of the Android keystore. Losing it means every app needs a new key.
-- Pin the action to a version tag (for example `@v1.0`) in your projects.
+- Pin the action to a version tag (for example `@v1.0`, once the release exists; `@main` until then) in your projects.
 
 License: MIT

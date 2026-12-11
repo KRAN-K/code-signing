@@ -3,7 +3,7 @@
 ## One shared, permanent key
 Every app signed with the same key can update in place (no uninstall) and shares one identity.
 
-1. Run `scripts/new-android-keystore.sh [name]` (needs a JDK for `keytool`).
+1. Run `scripts/new-android-keystore.sh <name>` (needs a JDK for `keytool`).
 2. Back up the `.jks` and its password offline. Never commit them.
 3. Add repo secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`.
 4. Add `android/signing.gradle.kts.snippet` to each app and use `examples/android-build-and-sign.yml`.

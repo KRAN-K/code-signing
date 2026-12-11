@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Creates ONE permanent Android signing keystore to share across all your apps.
-# Usage: ./new-android-keystore.sh [name] [alias]      (default name: WhiteD)
+# Usage: ./new-android-keystore.sh <name> [alias]
 # Output: <name>.jks (PRIVATE) and <name>.jks.base64.txt (PRIVATE, for the GitHub secret). Never commit them.
 set -euo pipefail
-NAME="${1:-WhiteD}"
+NAME="${1:?usage: new-android-keystore.sh <name> [alias]}"
 ALIAS="${2:-$(echo "$NAME" | tr '[:upper:]' '[:lower:]')}"
 read -rsp "Choose a keystore password (min 6 chars): " PW; echo
 keytool -genkeypair -v -keystore "$NAME.jks" -alias "$ALIAS" \

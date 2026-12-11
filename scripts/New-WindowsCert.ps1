@@ -2,10 +2,10 @@
  Creates a self-signed code-signing certificate and exports:
    <name>.pfx  (PRIVATE - goes only into GitHub secrets + an offline backup, never a repo)
    <name>.cer  (PUBLIC  - safe to publish; used by Trust-Publisher.ps1)
- Usage:  powershell -ExecutionPolicy Bypass -File New-WindowsCert.ps1 [-Name WhiteD] [-Years 5] [-OutDir .]
+ Usage:  powershell -ExecutionPolicy Bypass -File New-WindowsCert.ps1 -Name <PublisherName> [-Years 5] [-OutDir .]
 #>
 param(
-  [string]$Name = "WhiteD",
+  [Parameter(Mandatory)][string]$Name,
   [int]$Years = 5,
   [string]$OutDir = (Get-Location).Path
 )

@@ -2,7 +2,7 @@
 # Call it from another repo:
 #   jobs:
 #     sign:
-#       uses: OWNER/code-signing/.github/workflows/sign-windows.yml@v1.0
+#       uses: OWNER/code-signing/.github/workflows/sign-windows.yml@main
 #       with: { artifact-name: windows-build, files: "*.exe" }
 #       secrets: { WIN_PFX_B64: ${{ secrets.WIN_PFX_B64 }}, WIN_PFX_PASSWORD: ${{ secrets.WIN_PFX_PASSWORD }} }
 name: Sign Windows artifact

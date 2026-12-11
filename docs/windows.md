@@ -1,7 +1,7 @@
 # Windows signing
 
 ## One-time setup
-1. On a Windows PC, in PowerShell: `.\scripts\New-WindowsCert.ps1` (optional `-Name`, `-Years`). It creates `<name>.pfx`, `<name>.cer`, and a base64 text file.
+1. On a Windows PC, in PowerShell: `.\scripts\New-WindowsCert.ps1 -Name <PublisherName>` (optional `-Years`). It creates `<name>.pfx`, `<name>.cer`, and a base64 text file.
 2. In your GitHub repo: **Settings → Secrets and variables → Actions** → add `WIN_PFX_B64` (contents of the base64 file) and `WIN_PFX_PASSWORD`. Delete the base64 file afterwards.
 3. Store the `.pfx` and its password in an offline backup. Never commit them.
 4. Publish the `.cer` (it is public).
