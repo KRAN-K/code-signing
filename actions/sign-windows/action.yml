@@ -1,0 +1,95 @@
+name: Sign Windows files
+description: Sign .exe/.dll/.msi files with a code-signing certificate (osslsigncode, runs on Linux) and verify the result.
+inputs:
+  files:
+    description: Files or glob patterns to sign, one per line.
+    required: true
+  pfx-base64:
+    description: Base64 of the .pfx file (pass a secret).
+    required: false
+  pfx-password:
+    description: Password of the .pfx file (pass a secret).
+    required: false
+  name:
+    description: Publisher/product name shown in the signature description.
+    required: false
+    default: ""
+  timestamp-url:
+    description: RFC 3161 timestamp server. Fallbacks are tried if it fails.
+    required: false
+    default: http://timestamp.digicert.com
+  skip-if-no-secret:
+    description: If "true", skip signing (with a warning) when the secrets are empty, e.g. on pull requests from forks. Default fails the build.
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Install osslsigncode
+      shell: bash
+      run: |
+        if ! command -v osslsigncode >/dev/null; then
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osslsigncode
+        fi
+    - name: Sign and verify
+      shell: bash
+      env:
+        PFX_B64: ${{ inputs.pfx-base64 }}
+        PFX_PASS: ${{ inputs.pfx-password }}
+        FILES: ${{ inputs.files }}
+        NAME: ${{ inputs.name }}
+        TS_URL: ${{ inputs.timestamp-url }}
+        SKIP: ${{ inputs.skip-if-no-secret }}
+      run: |
+        set -euo pipefail
+        if [ -z "${PFX_B64}" ] || [ -z "${PFX_PASS}" ]; then
+          if [ "${SKIP}" = "true" ]; then
+            echo "::warning::Signing secrets not available; files left UNSIGNED."
+            exit 0
+          fi
+          echo "::error::pfx-base64 / pfx-password are empty. Add the repository secrets (see docs/windows.md)."
+          exit 1
+        fi
+        work="$(mktemp -d)"
+        trap 'rm -rf "$work"' EXIT
+        umask 077
+        printf '%s' "$PFX_B64" | base64 -d > "$work/cert.pfx"
+        printf '%s' "$PFX_PASS" > "$work/pass.txt"
+        openssl pkcs12 -in "$work/cert.pfx" -passin file:"$work/pass.txt" -nokeys -clcerts -out "$work/cert.pem" 2>/dev/null \
+          || openssl pkcs12 -legacy -in "$work/cert.pfx" -passin file:"$work/pass.txt" -nokeys -clcerts -out "$work/cert.pem"
+
+        # Prefer reading the password from a file; fall back to -pass on older builds.
+        if osslsigncode sign -h 2>&1 | grep -q -- '-readpass'; then
+          passargs=(-readpass "$work/pass.txt")
+        else
+          passargs=(-pass "$PFX_PASS")
+        fi
+        nameargs=()
+        [ -n "$NAME" ] && nameargs=(-n "$NAME")
+
+        shopt -s nullglob globstar
+        count=0
+        while IFS= read -r pattern; do
+          [ -z "$pattern" ] && continue
+          for f in $pattern; do
+            [ -f "$f" ] || continue
+            count=$((count+1))
+            echo "Signing $f"
+            ok=""
+            for ts in "$TS_URL" http://timestamp.sectigo.com http://timestamp.digicert.com; do
+              if osslsigncode sign -pkcs12 "$work/cert.pfx" "${passargs[@]}" "${nameargs[@]}" \
+                   -h sha256 -t "$ts" -in "$f" -out "$work/signed.bin"; then
+                ok=1; break
+              fi
+              echo "Timestamp server $ts failed, trying next..."
+            done
+            [ -n "$ok" ] || { echo "::error::Could not sign $f"; exit 1; }
+            mv "$work/signed.bin" "$f"
+            # Verify: the cert is self-signed, so trust it as its own root for this check only.
+            osslsigncode verify -CAfile "$work/cert.pem" -in "$f" | tee "$work/verify.txt"
+            grep -q "Signature verification: ok" "$work/verify.txt" || { echo "::error::Verification failed for $f"; exit 1; }
+          done
+        done <<< "$FILES"
+        [ "$count" -gt 0 ] || { echo "::error::No files matched: $FILES"; exit 1; }
+        echo "Signed $count file(s)."

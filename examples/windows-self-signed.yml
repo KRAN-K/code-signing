@@ -1,0 +1,17 @@
+# Example: build a Windows .exe (any way you like) and sign it with the self-signed certificate.
+name: Windows release
+on: { push: { tags: ["v*"] } }
+jobs:
+  exe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # ... your build step that produces dist/MyApp-Setup.exe ...
+      - name: Sign
+        uses: KRAN-K/code-signing/actions/sign-windows@v1.0
+        with:
+          files: dist/*.exe
+          pfx-base64: ${{ secrets.WIN_PFX_B64 }}
+          pfx-password: ${{ secrets.WIN_PFX_PASSWORD }}
+          name: MyApp
+          skip-if-no-secret: "true"   # lets pull requests from forks build unsigned instead of failing

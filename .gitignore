@@ -1,0 +1,10 @@
+# Never commit private keys or secrets
+*.pfx
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+*.base64.txt
+password*.txt
+*.pvk

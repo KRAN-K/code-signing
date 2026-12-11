@@ -1,0 +1,20 @@
+// Add inside the android { } block of app/build.gradle.kts.
+// Reads the shared keystore from environment variables, so no secret is ever in the repo.
+// Without the variables the build still works (unsigned release) for local testing.
+signingConfigs {
+    create("shared") {
+        val ks = System.getenv("ANDROID_KEYSTORE_PATH")
+        if (ks != null && file(ks).exists()) {
+            storeFile = file(ks)
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+        }
+    }
+}
+buildTypes {
+    release {
+        val cfg = signingConfigs.getByName("shared")
+        if (cfg.storeFile != null) signingConfig = cfg
+    }
+}

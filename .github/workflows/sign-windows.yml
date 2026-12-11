@@ -1,0 +1,63 @@
+# Reusable workflow: download a build artifact, sign the Windows files in it, upload the signed artifact.
+# Call it from another repo:
+#   jobs:
+#     sign:
+#       uses: OWNER/code-signing/.github/workflows/sign-windows.yml@v1.0
+#       with: { artifact-name: windows-build, files: "*.exe" }
+#       secrets: { WIN_PFX_B64: ${{ secrets.WIN_PFX_B64 }}, WIN_PFX_PASSWORD: ${{ secrets.WIN_PFX_PASSWORD }} }
+name: Sign Windows artifact
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: Name of the artifact (uploaded by an earlier job) that holds the files to sign.
+        required: true
+        type: string
+      files:
+        description: Files or globs to sign, relative to the artifact root, one per line (for example *.exe).
+        required: true
+        type: string
+      name:
+        description: Name shown in the signature description.
+        required: false
+        type: string
+        default: ""
+      signed-artifact-name:
+        description: Name for the signed artifact.
+        required: false
+        type: string
+        default: ""
+    secrets:
+      WIN_PFX_B64:
+        required: true
+      WIN_PFX_PASSWORD:
+        required: true
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: to-sign
+      - name: Prefix file patterns with the download folder
+        id: paths
+        env:
+          FILES: ${{ inputs.files }}
+        run: |
+          {
+            echo 'list<<EOF_LIST'
+            printf '%s\n' "$FILES" | sed '/^[[:space:]]*$/d; s#^#to-sign/#'
+            echo 'EOF_LIST'
+          } >> "$GITHUB_OUTPUT"
+      - name: Sign
+        uses: KRAN-K/code-signing/actions/sign-windows@main
+        with:
+          files: ${{ steps.paths.outputs.list }}
+          pfx-base64: ${{ secrets.WIN_PFX_B64 }}
+          pfx-password: ${{ secrets.WIN_PFX_PASSWORD }}
+          name: ${{ inputs.name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.signed-artifact-name != '' && inputs.signed-artifact-name || format('{0}-signed', inputs.artifact-name) }}
+          path: to-sign
